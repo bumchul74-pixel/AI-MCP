@@ -1,0 +1,13 @@
+{
+  "name": "ai-mcp-playwright-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated runtime for the Microsoft Playwright MCP server",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@playwright/mcp": "0.0.80"
+  }
+}

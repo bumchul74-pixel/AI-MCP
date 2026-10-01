@@ -7,13 +7,18 @@ param(
     [int]$EasyOcrPort = 8001,
     [ValidateRange(1, 65535)]
     [int]$PptPort = 8002,
+    [ValidateRange(1, 65535)]
+    [int]$PlaywrightPort = 8003,
     [ValidateRange(10, 3600)]
     [int]$ReadyTimeoutSeconds = 600,
     [switch]$Restart,
     [switch]$InstallDependencies,
     [switch]$SkipInstall,
     [switch]$RagNoReload,
-    [switch]$PptOffline
+    [switch]$PptOffline,
+    [switch]$PlaywrightHeadless,
+    [ValidateSet("chrome", "firefox", "webkit", "msedge")]
+    [string]$PlaywrightBrowser = "chrome"
 )
 
 $ErrorActionPreference = "Stop"
@@ -166,6 +171,15 @@ if ($PptOffline) {
     $PptArguments += "-Offline"
 }
 
+$PlaywrightArguments = @(
+    "-HostAddress", $McpHostAddress,
+    "-Port", [string]$PlaywrightPort,
+    "-Browser", $PlaywrightBrowser
+) + $CommonArguments
+if ($PlaywrightHeadless) {
+    $PlaywrightArguments += "-Headless"
+}
+
 $Results = @()
 $Results += Start-ServiceScript `
     -Name "RAG" `
@@ -185,8 +199,14 @@ $Results += Start-ServiceScript `
     -Port $PptPort `
     -Endpoint "http://${McpHostAddress}:$PptPort/ppt" `
     -Arguments $PptArguments
+$Results += Start-ServiceScript `
+    -Name "Playwright MCP" `
+    -ScriptName "start-playwright-server.ps1" `
+    -Port $PlaywrightPort `
+    -Endpoint "http://localhost:$PlaywrightPort/pwm" `
+    -Arguments $PlaywrightArguments
 
 Write-Host ""
-Write-Host "All Python servers are ready."
+Write-Host "All servers are ready."
 $Results | Format-Table Name, Status, Endpoint, LauncherPid -AutoSize
 Write-Host "Logs: $LogDirectory"

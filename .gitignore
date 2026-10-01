@@ -46,3 +46,9 @@ logs/
 /rag-server/data/ppt-jobs/
 /rag-server/data/ppt-smoke/
 /rag-server/output/
+
+### Playwright MCP ###
+/rag-server/playwright-mcp/node_modules/
+/rag-server/data/playwright-profile/
+/rag-server/data/playwright-output/
+/rag-server/playwright-mcp/.env

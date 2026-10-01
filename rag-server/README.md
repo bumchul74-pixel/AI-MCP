@@ -1,10 +1,10 @@
-# Local Python RAG Server
+# Local RAG and MCP Servers
 
 Spring Boot backend expects this server at `http://localhost:8000`.
 
-## Start All Python Servers
+## Start All Servers
 
-Start RAG, EasyOCR MCP, and PPT MCP sequentially with one command:
+Start RAG, EasyOCR MCP, PPT MCP, and Playwright MCP sequentially with one command:
 
 ```powershell
 cd D:/workspace/AI-MCP/rag-server
@@ -12,14 +12,15 @@ cd D:/workspace/AI-MCP/rag-server
 ```
 
 By default, the integrated launcher reuses the existing virtual environments and does
-not run `pip install` again. Install or update all Python dependencies explicitly with:
+not run dependency installation again. Install or update the Python and Node.js
+dependencies explicitly with:
 
 ```powershell
 ./start-all-servers.ps1 -InstallDependencies
 ```
 
 The script starts RAG first and waits for port `8000`, then starts EasyOCR on
-`8001`, and finally starts PPT MCP on `8002`. A service whose port is already
+`8001`, PPT MCP on `8002`, and Playwright MCP on `8003`. A service whose port is already
 listening is reported as `ALREADY RUNNING` and is not duplicated. Each server
 runs in the background and writes startup logs under `logs/server-start`.
 
@@ -30,6 +31,8 @@ Useful options:
 ./start-all-servers.ps1 -Restart -InstallDependencies
 ./start-all-servers.ps1 -RagNoReload
 ./start-all-servers.ps1 -PptOffline
+./start-all-servers.ps1 -PlaywrightHeadless
+./start-all-servers.ps1 -PlaywrightBrowser msedge
 ./start-all-servers.ps1 -ReadyTimeoutSeconds 900
 ```
 
@@ -218,6 +221,49 @@ Start or restart it from this directory:
 
 See [PPT-SERVER.md](PPT-SERVER.md) for provider settings, file access rules,
 available MCP tools, and offline generation.
+
+## Playwright MCP Server
+
+The official Microsoft Playwright MCP server is installed in the isolated
+`playwright-mcp/node_modules` runtime and runs as a Streamable HTTP service at
+`http://localhost:8003/pwm`. Its persistent browser profile is stored under
+`data/playwright-profile`, so login cookies can survive server restarts.
+Node.js 20 or newer is required.
+
+The Playwright MCP context path is `/pwm`.
+
+Install dependencies and start it:
+
+```powershell
+./start-playwright-server.ps1
+```
+
+Start it without reinstalling dependencies, restart it, or run without a visible
+browser window:
+
+```powershell
+./start-playwright-server.ps1 -SkipInstall
+./start-playwright-server.ps1 -Restart -SkipInstall
+./start-playwright-server.ps1 -Headless -SkipInstall
+./start-playwright-server.ps1 -Browser msedge -SkipInstall
+```
+
+For an ephemeral session, use `-Isolated`. A previously exported Playwright
+storage-state file can be loaded only with isolated mode:
+
+```powershell
+./start-playwright-server.ps1 -Isolated -StorageState "D:/secrets/storage-state.json"
+```
+
+Limit browser requests when the target sites are known:
+
+```powershell
+./start-playwright-server.ps1 -AllowedOrigins "https://example.com;https://login.example.com"
+```
+
+Do not commit passwords, `.env` files, storage-state files, or browser profiles.
+Use the Playwright MCP `--secrets` mechanism or a secret manager when credentials
+must be supplied non-interactively.
 
 ## Search API
 

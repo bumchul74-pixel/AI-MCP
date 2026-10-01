@@ -8,7 +8,7 @@ spring:
         stdio: false
         name: ai-mcp-server
         version: 0.0.1
-        instructions: MCP server exposing project analysis, source ontology search, server metadata, and DB-backed MyBatis artifact generation tools.
+        instructions: MCP server exposing LLM generation, RAG search, product knowledge search, project analysis, JSON file I/O, source ontology search, server metadata, and DB-backed MyBatis artifact generation tools.
         type: SYNC
         protocol: STREAMABLE
         request-timeout: 20s
@@ -42,13 +42,16 @@ spring:
             ppt-mcp:
               url: ${PPT_MCP_URL:http://localhost:8002}
               endpoint: ${PPT_MCP_ENDPOINT:/ppt}
+            playwright-mcp:
+              url: ${PLAYWRIGHT_MCP_URL:http://localhost:8003}
+              endpoint: ${PLAYWRIGHT_MCP_ENDPOINT:/pwm}
 
 mcp:
   server:
     metadata:
       name: ai-mcp-server
       version: 0.0.1
-      description: MCP server for analyzing Java projects, querying source ontology, and generating MyBatis artifacts.
+      description: MCP server for LLM generation, RAG search, analyzing Java projects, querying source ontology, and generating MyBatis artifacts.
 
   ontology:
     neo4j:
@@ -66,6 +69,25 @@ mcp:
     generator:
       base-package: ${MCP_MYBATIS_BASE_PACKAGE:com.example.app}
       default-schema: ${MCP_MYBATIS_DEFAULT_SCHEMA:}
+  llm:
+    provider: ${LLM_PROVIDER:gemini}
+    fallback-enabled: ${LLM_FALLBACK_ENABLED:false}
+    fallback-provider: ${LLM_FALLBACK_PROVIDER:openai}
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      model: ${OPENAI_MODEL:gpt-5}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-2.5-flash}
+      base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
+  rag:
+    search-url: ${RAG_SEARCH_URL:http://127.0.0.1:8000/api/search}
+  product-knowledge:
+    document-path: ${PRODUCT_KNOWLEDGE_DOCUMENT_PATH:../AI-WORKFLOW/docs/product-specs/product-feature-and-process-guide.md}
+  json-files:
+    root-directory: ${MCP_JSON_FILE_ROOT:./data/json-files}
+    max-file-size-bytes: ${MCP_JSON_FILE_MAX_BYTES:1048576}
 management:
   endpoints:
     web:

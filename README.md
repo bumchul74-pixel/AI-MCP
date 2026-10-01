@@ -32,6 +32,95 @@ infrastructure -> domain
 
 ## MCP Contracts
 
+### Tool: `search_product_knowledge`
+
+Purpose: answers AI-WORKFLOW feature and process questions from the Markdown guide through
+AI-MCP's existing `/mcp` endpoint. The Java tool indexes headings and table rows, returns
+matching excerpts with `heading`, `status` (`현재 구현` or `후속 제안`), and `source`, and does
+not call Gemini, OpenAI, or the Python RAG service. Java fits this tool because AI-MCP's
+MCP endpoint and tool validation already run in Java; no separate Python process is needed.
+
+Input:
+
+```json
+{"question":"워크플로 등록부터 실패 확인까지 어떻게 하나요?","top_k":3}
+```
+
+`question` is required (1–4,000 characters); `top_k` is optional (1–5, default 3).
+Output contains a deterministic `answer` and a `sources` array. No match returns an
+empty array and a clear no-evidence answer. Invalid input is rejected; an unreadable or
+oversized Markdown file returns a safe error without exposing its filesystem path.
+
+Set `PRODUCT_KNOWLEDGE_DOCUMENT_PATH` to the readable `.md` file in deployment. The local
+default is `../AI-WORKFLOW/docs/product-specs/product-feature-and-process-guide.md` relative
+to the AI-MCP process directory. The tool notices file changes and rebuilds its in-memory
+index on the next request. Only this configured file is read; callers cannot submit paths.
+
+Example output:
+
+```json
+{"answer":"제품 문서에서 확인한 내용입니다. 실시간 운영 상태는 포함하지 않습니다.\n\n[1] 워크플로 등록부터 실패 확인까지 · 현재 구현\n...\n출처: docs/product-specs/product-feature-and-process-guide.md","sources":[{"heading":"워크플로 등록부터 실패 확인까지","status":"현재 구현","content":"...","source":"docs/product-specs/product-feature-and-process-guide.md"}]}
+```
+
+### Tool: `rag_search`
+
+Purpose: searches the configured RAG service through AI-MCP's single `/mcp` endpoint.
+AI-MCP forwards the request to `mcp.rag.search-url` and returns normalized
+`documents` and `chunks` without logging the query or result body.
+
+Input:
+
+```json
+{
+  "query": "TestController",
+  "top_k": 5,
+  "projectId": "management"
+}
+```
+
+`query` is required and limited to 4,000 characters. `top_k` defaults to `5` and
+must be between `1` and `20`. `projectId` is optional and limits results to an
+exact project scope. The Tool is advertised as read-only and idempotent. The Python
+RAG service must be running before invocation; by default AI-MCP calls
+`http://127.0.0.1:8000/api/search`.
+
+### Tool: `generate_llm_response`
+
+Purpose: generates text through the configured Gemini or OpenAI provider. The optional
+context is sent as reference material and is not persisted or logged by AI-MCP.
+
+Input:
+
+```json
+{
+  "prompt": "Explain TestController",
+  "context": "Reference source and RAG excerpts"
+}
+```
+
+`prompt` is required and limited to 16,000 characters. `context` is optional and
+limited to 120,000 characters.
+
+Output:
+
+```json
+{
+  "content": "Generated response",
+  "provider": "gemini",
+  "model": "gemini-2.5-flash"
+}
+```
+
+Error cases:
+
+- The prompt is blank or exceeds its maximum length.
+- The configured provider, model, base URL, or API key is missing.
+- The provider rejects the request or cannot be reached.
+- The primary provider is rate-limited and no valid fallback is enabled.
+
+Provider credentials must be supplied through environment variables. Prompts,
+contexts, API keys, and provider response bodies are not written to application logs.
+
 ### Tool: `get_server_info`
 
 Purpose: returns read-only metadata and capabilities for this MCP server.
@@ -122,6 +211,45 @@ Error cases:
 - `projectPath` is blank, too long, or contains control characters
 - `projectPath` does not exist
 - `projectPath` is not a readable directory
+
+### Tools: `write_json_file` and `read_json_file`
+
+Purpose: safely writes arbitrary non-null JSON values to UTF-8 files and reads files
+back as parsed JSON. Both tools only accept relative `.json` paths below the configured
+`mcp.json-files.root-directory`. Absolute paths, path traversal, and symbolic links are rejected.
+
+Write input:
+
+```json
+{
+  "relativePath": "samples/customer.json",
+  "jsonData": {"id": 100, "name": "Hanwha"},
+  "overwrite": false,
+  "prettyPrint": true
+}
+```
+
+`overwrite` defaults to `false`; `prettyPrint` defaults to `true`. Parent directories
+are created as needed and the completed JSON is moved into place. Output reports the
+relative path, UTF-8 byte size, and whether an existing file was replaced.
+
+Read input and output:
+
+```json
+{"relativePath": "samples/customer.json"}
+```
+
+```json
+{
+  "relativePath": "samples/customer.json",
+  "jsonData": {"id": 100, "name": "Hanwha"},
+  "sizeBytes": 38
+}
+```
+
+Error cases include blank or non-`.json` paths, paths outside the configured root,
+symbolic links, invalid JSON files, duplicate writes without `overwrite`, and content
+larger than `mcp.json-files.max-file-size-bytes`.
 
 
 ### Tool: `generate_mybatis_mapper`
@@ -331,6 +459,23 @@ cd rag-server
 
 Template file access is controlled by the PPT server's `PPT_MCP_ALLOWED_DIRS`.
 
+### Playwright browser tools
+
+AI-MCP connects to the Microsoft Playwright MCP server and re-exposes its browser
+automation tools through the same AI-MCP `/mcp` endpoint. The downstream server
+uses `http://localhost:8003/pwm` by default.
+
+Available tool names are discovered from the downstream server and currently
+include navigation, page snapshots, screenshots, form input, mouse/keyboard
+interaction, tabs, dialogs, console messages, and network inspection. Clients must
+select individual Tool names such as `browser_navigate`, `browser_snapshot`, or
+`browser_click` as their operation.
+
+The shared browser profile can contain authenticated sessions. Restrict AI-MCP and
+Playwright MCP to trusted local clients, configure allowed/blocked origins, and do
+not send credentials through Tool arguments. `browser_run_code_unsafe` executes
+arbitrary Playwright code and must not be enabled for untrusted workflows.
+
 Example table lookup input:
 
 ```json
@@ -391,6 +536,8 @@ spring.ai.mcp.client.streamable-http.connections.easyocr-mcp.url: ${EASYOCR_MCP_
 spring.ai.mcp.client.streamable-http.connections.easyocr-mcp.endpoint: ${EASYOCR_MCP_ENDPOINT:/ocr}
 spring.ai.mcp.client.streamable-http.connections.ppt-mcp.url: ${PPT_MCP_URL:http://localhost:8002}
 spring.ai.mcp.client.streamable-http.connections.ppt-mcp.endpoint: ${PPT_MCP_ENDPOINT:/ppt}
+spring.ai.mcp.client.streamable-http.connections.playwright-mcp.url: ${PLAYWRIGHT_MCP_URL:http://localhost:8003}
+spring.ai.mcp.client.streamable-http.connections.playwright-mcp.endpoint: ${PLAYWRIGHT_MCP_ENDPOINT:/pwm}
 mcp.server.metadata.name: ai-mcp-server
 mcp.server.metadata.version: 0.0.1
 mcp.server.metadata.description: MCP server for analyzing Java projects, querying source ontology, and generating MyBatis artifacts.
@@ -404,6 +551,18 @@ mcp.mybatis.datasource.password: ${MCP_MYBATIS_DB_PASSWORD:}
 mcp.mybatis.datasource.driver-class-name: ${MCP_MYBATIS_DB_DRIVER:org.postgresql.Driver}
 mcp.mybatis.generator.base-package: ${MCP_MYBATIS_BASE_PACKAGE:com.example.app}
 mcp.mybatis.generator.default-schema: ${MCP_MYBATIS_DEFAULT_SCHEMA:}
+mcp.llm.provider: ${LLM_PROVIDER:gemini}
+mcp.llm.fallback-enabled: ${LLM_FALLBACK_ENABLED:false}
+mcp.llm.fallback-provider: ${LLM_FALLBACK_PROVIDER:openai}
+mcp.llm.openai.api-key: ${OPENAI_API_KEY:}
+mcp.llm.openai.model: ${OPENAI_MODEL:gpt-5}
+mcp.llm.openai.base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+mcp.llm.gemini.api-key: ${GEMINI_API_KEY:}
+mcp.llm.gemini.model: ${GEMINI_MODEL:gemini-2.5-flash}
+mcp.llm.gemini.base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
+mcp.rag.search-url: ${RAG_SEARCH_URL:http://127.0.0.1:8000/api/search}
+mcp.json-files.root-directory: ${MCP_JSON_FILE_ROOT:./data/json-files}
+mcp.json-files.max-file-size-bytes: ${MCP_JSON_FILE_MAX_BYTES:1048576}
 ```
 
 Downstream MCP clients are disabled by default so the AI-MCP server can start without contacting local or external MCP services. Set `DOWNSTREAM_MCP_ENABLED=true` only when every configured downstream MCP connection is reachable. The legacy `SECURE_CODING_MCP_ENABLED=true` flag remains supported as an explicit opt-in.
@@ -420,7 +579,7 @@ environment:
 ```
 
 The downstream MCP client is disabled by default. When enabled, SecureCoding MCP,
-EasyOCR MCP, and PPT MCP must all be reachable while AI-MCP starts. Set
+EasyOCR MCP, PPT MCP, and Playwright MCP must all be reachable while AI-MCP starts. Set
 `DOWNSTREAM_MCP_ENABLED=true` only after the configured downstream services are
 running. `SECURE_CODING_MCP_ENABLED` remains a backward-compatible fallback for
 the global client switch.
@@ -428,7 +587,8 @@ the global client switch.
 `DOWNSTREAM_MCP_REQUEST_TIMEOUT` defaults to `900s`; the legacy
 `SECURE_CODING_MCP_REQUEST_TIMEOUT` remains a fallback. `EASYOCR_MCP_URL` defaults
 to `http://localhost:8001` with endpoint `/ocr`. `PPT_MCP_URL` defaults to
-`http://localhost:8002` with endpoint `/ppt`.
+`http://localhost:8002` with endpoint `/ppt`. `PLAYWRIGHT_MCP_URL` defaults to
+`http://localhost:8003` with endpoint `/pwm`.
 
 ## Build and Test
 
