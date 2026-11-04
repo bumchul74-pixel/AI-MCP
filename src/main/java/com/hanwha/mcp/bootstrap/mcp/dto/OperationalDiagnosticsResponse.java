@@ -1,9 +1,7 @@
 package com.hanwha.mcp.bootstrap.mcp.dto;
 
 import java.util.List;
+import java.util.Map;
 
 public record OperationalDiagnosticsResponse(String status, String asOf, String coverage,
-    long failureCount, List<Finding> findings) {
-    public record Finding(String system, String executionId, String taskId, String status,
-        String errorCode, String occurredAt) { }
-}
+    long failureCount, List<Map<String, Object>> findings) { }

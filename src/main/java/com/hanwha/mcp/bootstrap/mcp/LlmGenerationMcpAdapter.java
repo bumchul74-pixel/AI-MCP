@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -53,6 +54,34 @@ public class LlmGenerationMcpAdapter {
 		}
 		finally {
 			sample.stop(Timer.builder("mcp.tool.latency").tag("tool", TOOL_NAME).register(this.meterRegistry));
+		}
+	}
+
+	@McpTool(name = "generate_llm_response_stream", title = "Stream LLM Response",
+		description = "Streams text deltas as MCP progress notifications and returns the complete structured response.",
+		generateOutputSchema = true)
+	public LlmGenerationToolResponse generateStreaming(McpSyncRequestContext requestContext,
+			@McpToolParam(required = true) String prompt,
+			@McpToolParam(required = false) String context) {
+		var sample = Timer.start(this.meterRegistry);
+		try {
+			var request = validate(new LlmGenerationToolRequest(prompt, context));
+			var result = this.useCase.generateStreaming(
+				new LlmGenerationQuery(request.prompt(), request.context()), delta -> {
+					if (requestContext.request().progressToken() != null && !delta.isEmpty())
+						requestContext.progress(progress -> progress.progress(0).message(delta));
+				});
+			this.meterRegistry.counter("mcp.tool.invocation.count", "tool", "generate_llm_response_stream").increment();
+			return LlmGenerationToolResponse.from(result);
+		}
+		catch (RuntimeException exception) {
+			this.meterRegistry.counter("mcp.tool.failure.count", "tool", "generate_llm_response_stream").increment();
+			log.warn("mcp_tool_failed tool=generate_llm_response_stream reason={}", safeReason(exception));
+			throw exception;
+		}
+		finally {
+			sample.stop(Timer.builder("mcp.tool.latency").tag("tool", "generate_llm_response_stream")
+				.register(this.meterRegistry));
 		}
 	}
 

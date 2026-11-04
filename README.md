@@ -111,6 +111,8 @@ Output:
 }
 ```
 
+The optional `usage` object contains only token counters reported by the provider; unavailable counters are omitted instead of set to `null`.
+
 Error cases:
 
 - The prompt is blank or exceeds its maximum length.
@@ -636,3 +638,7 @@ servers so they can use the Windows trusted root certificate store.
 ```
 
 The MCP streamable HTTP endpoint is available at `/mcp`.
+
+### Operational diagnostics
+
+`diagnose_operational_snapshot(snapshot_json)` analyzes up to 100 sanitized workflow, batch project, batch task, and Batch Agent outcome events supplied by the caller. It returns status, failure count, coverage, and event findings without calling an LLM or reading operational databases or raw logs. The result is evidence about the supplied snapshot only; the caller must authenticate and scope its source data. AI-WORKFLOW supplies a tenant-scoped snapshot of its most recent 24 hours of persisted outcomes through its AI chat route.

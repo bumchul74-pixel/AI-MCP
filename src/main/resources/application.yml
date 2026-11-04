@@ -8,7 +8,7 @@ spring:
         stdio: false
         name: ai-mcp-server
         version: 0.0.1
-        instructions: MCP server exposing LLM generation, RAG search, product knowledge search, project analysis, JSON file I/O, source ontology search, server metadata, and DB-backed MyBatis artifact generation tools.
+        instructions: MCP server exposing LLM generation, RAG search, product knowledge search, project analysis, JSON file I/O, source ontology search, parsed source template lookup, server metadata, and DB-backed MyBatis artifact generation tools.
         type: SYNC
         protocol: STREAMABLE
         request-timeout: 20s
@@ -69,6 +69,12 @@ mcp:
     generator:
       base-package: ${MCP_MYBATIS_BASE_PACKAGE:com.example.app}
       default-schema: ${MCP_MYBATIS_DEFAULT_SCHEMA:}
+  source-templates:
+    datasource:
+      url: ${MCP_SOURCE_TEMPLATE_DB_URL:}
+      username: ${MCP_SOURCE_TEMPLATE_DB_USERNAME:}
+      password: ${MCP_SOURCE_TEMPLATE_DB_PASSWORD:}
+      tenant: ${MCP_SOURCE_TEMPLATE_TENANT:}
   llm:
     provider: ${LLM_PROVIDER:gemini}
     fallback-enabled: ${LLM_FALLBACK_ENABLED:false}
