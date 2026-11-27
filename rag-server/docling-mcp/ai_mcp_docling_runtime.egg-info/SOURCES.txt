@@ -1,0 +1,7 @@
+README.md
+pyproject.toml
+ai_mcp_docling_runtime.egg-info/PKG-INFO
+ai_mcp_docling_runtime.egg-info/SOURCES.txt
+ai_mcp_docling_runtime.egg-info/dependency_links.txt
+ai_mcp_docling_runtime.egg-info/requires.txt
+ai_mcp_docling_runtime.egg-info/top_level.txt

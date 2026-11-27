@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="AI-MCP Debug" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <envs>
+      <env name="DOWNSTREAM_MCP_ENABLED" value="false" />
+    </envs>
+    <module name="AI-MCP.main" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.hanwha.mcp.bootstrap.AiMcpApplication" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

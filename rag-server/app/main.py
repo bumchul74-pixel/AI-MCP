@@ -12,8 +12,10 @@ from app.schemas import (ChunkBatchRequest, ChunkBatchResponse, DocumentIngestRe
                          StoredChunkBatchRequest)
 from app.settings import load_watch_settings
 from app.vector_store import LocalVectorStore
+from app.wiki_index import WikiIndex
 
 vector_store = LocalVectorStore()
+wiki_index = WikiIndex(vector_store)
 
 
 @asynccontextmanager
@@ -41,6 +43,21 @@ app = FastAPI(title="AI-AGENT Local RAG Server", lifespan=lifespan)
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
+
+@app.post("/api/wiki/search")
+async def search_wiki(request: Request) -> dict:
+    from ipaddress import ip_address
+    if request.client is None or not ip_address(request.client.host).is_loopback:
+        raise HTTPException(status_code=403, detail="local access only")
+    payload = await request.json()
+    question = str(payload.get("query", "")).strip()
+    if not question:
+        return {"chunks": []}
+    try:
+        limit = max(1, min(10, int(payload.get("top_k", 5))))
+    except (TypeError, ValueError):
+        limit = 5
+    return {"chunks": wiki_index.search(question, limit)}
 
 @app.post("/api/documents")
 def ingest_document(request: DocumentIngestRequest) -> dict[str, int]:

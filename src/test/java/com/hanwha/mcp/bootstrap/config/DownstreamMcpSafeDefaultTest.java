@@ -21,6 +21,6 @@ class DownstreamMcpSafeDefaultTest {
 			.orElseThrow();
 
 		assertThat(configuredValue)
-			.isEqualTo("${DOWNSTREAM_MCP_ENABLED:${SECURE_CODING_MCP_ENABLED:false}}");
+			.isEqualTo("${DOWNSTREAM_MCP_ENABLED:false}");
 	}
 }

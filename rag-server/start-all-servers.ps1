@@ -9,14 +9,21 @@ param(
     [int]$PptPort = 8002,
     [ValidateRange(1, 65535)]
     [int]$PlaywrightPort = 8003,
+    [ValidateRange(1, 65535)]
+    [int]$DoclingPort = 8004,
+    [ValidatePattern("^/[A-Za-z0-9._~!$&'()*+,;=:@%-]+$")]
+    [string]$DoclingEndpoint = "/dcg",
     [ValidateRange(10, 3600)]
-    [int]$ReadyTimeoutSeconds = 600,
+    [int]$ReadyTimeoutSeconds = 1200,
     [switch]$Restart,
     [switch]$InstallDependencies,
     [switch]$SkipInstall,
     [switch]$RagNoReload,
     [switch]$PptOffline,
     [switch]$PlaywrightHeadless,
+    [ValidateSet("local", "remote")]
+    [string]$DoclingConversionMode = "local",
+    [string]$DoclingServiceUrl = "",
     [ValidateSet("chrome", "firefox", "webkit", "msedge")]
     [string]$PlaywrightBrowser = "chrome"
 )
@@ -180,6 +187,16 @@ if ($PlaywrightHeadless) {
     $PlaywrightArguments += "-Headless"
 }
 
+$DoclingArguments = @(
+    "-HostAddress", $McpHostAddress,
+    "-Port", [string]$DoclingPort,
+    "-Endpoint", $DoclingEndpoint,
+    "-ConversionMode", $DoclingConversionMode
+) + $CommonArguments
+if ($DoclingServiceUrl) {
+    $DoclingArguments += @("-ServiceUrl", $DoclingServiceUrl)
+}
+
 $Results = @()
 $Results += Start-ServiceScript `
     -Name "RAG" `
@@ -205,6 +222,12 @@ $Results += Start-ServiceScript `
     -Port $PlaywrightPort `
     -Endpoint "http://localhost:$PlaywrightPort/pwm" `
     -Arguments $PlaywrightArguments
+$Results += Start-ServiceScript `
+    -Name "Docling MCP" `
+    -ScriptName "start-docling-server.ps1" `
+    -Port $DoclingPort `
+    -Endpoint "http://${McpHostAddress}:$DoclingPort$DoclingEndpoint" `
+    -Arguments $DoclingArguments
 
 Write-Host ""
 Write-Host "All servers are ready."

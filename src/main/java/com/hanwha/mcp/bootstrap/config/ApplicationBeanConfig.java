@@ -37,6 +37,7 @@ import com.hanwha.mcp.infrastructure.adapter.ConfiguredLlmGateway;
 import com.hanwha.mcp.infrastructure.adapter.Neo4jSourceOntologyRepository;
 import com.hanwha.mcp.infrastructure.adapter.RestRagSearchGateway;
 import com.hanwha.mcp.infrastructure.adapter.MarkdownProductKnowledgeRepository;
+import com.hanwha.mcp.infrastructure.adapter.WikiVectorProductKnowledgeRepository;
 import java.nio.file.Path;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -139,7 +140,12 @@ public class ApplicationBeanConfig {
 
 	@Bean
 	ProductKnowledgeRepository productKnowledgeRepository(ProductKnowledgeProperties properties) {
-		return new MarkdownProductKnowledgeRepository(Path.of(properties.documentPath()));
+		var markdown = new MarkdownProductKnowledgeRepository(Path.of(properties.documentPath()));
+        if (!Path.of(properties.documentPath()).getFileName().toString().equals("product-feature-and-process-guide.md"))
+            return markdown;
+        return new WikiVectorProductKnowledgeRepository(
+            markdown,
+            System.getenv().getOrDefault("WIKI_VECTOR_SEARCH_URL", "http://127.0.0.1:8000/api/wiki/search"));
 	}
 
 	@Bean

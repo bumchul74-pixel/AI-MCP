@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "AI-MCP Debug",
+            "request": "launch",
+            "mainClass": "com.hanwha.mcp.bootstrap.AiMcpApplication",
+            "projectName": "AI-MCP",
+            "cwd": "${workspaceFolder}",
+            "shortenCommandLine": "jarmanifest",
+            "vmArgs": "-Djavax.net.ssl.trustStoreType=WINDOWS-ROOT",
+            "env": {
+                "DOWNSTREAM_MCP_ENABLED": "false"
+            }
+        },
+        {
+            "type": "java",
+            "name": "Current Java File",
+            "request": "launch",
+            "mainClass": "${file}",
+            "shortenCommandLine": "jarmanifest"
+        }
+    ]
+}

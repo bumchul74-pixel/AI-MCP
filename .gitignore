@@ -36,7 +36,9 @@ out/
 /uploads/
 
 ### VS Code ###
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
 logs/
 
 ### Python PPT MCP ###
@@ -52,3 +54,14 @@ logs/
 /rag-server/data/playwright-profile/
 /rag-server/data/playwright-output/
 /rag-server/playwright-mcp/.env
+
+### Docling MCP ###
+/rag-server/docling-mcp/.venv/
+/rag-server/docling-mcp/.env
+/rag-server/docling-mcp/.cache/
+/.agents/
+/.codex/
+/.gradle/
+/.idea/
+/.run/
+/.vscode/

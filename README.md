@@ -59,7 +59,7 @@ index on the next request. Only this configured file is read; callers cannot sub
 Example output:
 
 ```json
-{"answer":"제품 문서에서 확인한 내용입니다. 실시간 운영 상태는 포함하지 않습니다.\n\n[1] 워크플로 등록부터 실패 확인까지 · 현재 구현\n...\n출처: docs/product-specs/product-feature-and-process-guide.md","sources":[{"heading":"워크플로 등록부터 실패 확인까지","status":"현재 구현","content":"...","source":"docs/product-specs/product-feature-and-process-guide.md"}]}
+{"answer":"[1] 워크플로 등록부터 실패 확인까지 · 현재 구현\n...\n출처: docs/product-specs/product-feature-and-process-guide.md","sources":[{"heading":"워크플로 등록부터 실패 확인까지","status":"현재 구현","content":"...","source":"docs/product-specs/product-feature-and-process-guide.md"}]}
 ```
 
 ### Tool: `rag_search`
@@ -367,42 +367,6 @@ The tool never creates, updates, or deletes Neo4j data. Configure a Neo4j accoun
 with read-only privileges for production use. If Neo4j is unavailable, AI-MCP can
 still start; only invocations of this tool fail.
 
-### Secure coding tools
-
-The server connects to the configured `secure-coding-mcp` Streamable HTTP endpoint
-and re-exposes its Semgrep CE tools through this server's `/mcp` endpoint. Tool
-input and output schemas are discovered from the downstream MCP server.
-
-- `scan_project`: scans a Java project below the downstream server's workspace.
-- `scan_file`: scans one Java file below the downstream server's workspace.
-- `scan_source`: scans UTF-8 Java source content without a shared filesystem.
-- `list_rules`: lists the Semgrep rule sets available on the downstream server.
-
-Example `scan_project` arguments:
-
-```yaml
-path: my-java-project
-ruleSets:
-  - java-security
-```
-
-`ruleSets` is optional. Paths used by `scan_project` and `scan_file` are resolved by
-`secure-coding-mcp`, so those tools still require a mounted source workspace.
-
-Example `scan_source` arguments:
-
-```json
-{
-  "fileName": "UserService.java",
-  "source": "public class UserService {}",
-  "ruleSets": ["java-security"]
-}
-```
-
-`scan_source` forwards the source as an MCP tool argument. AI-MCP does not persist or
-log the source. The downstream server creates an isolated temporary file for Semgrep
-and deletes it immediately after the scan.
-
 ### EasyOCR tools
 
 The server also connects to the configured EasyOCR Streamable HTTP endpoint and
@@ -530,16 +494,16 @@ Important properties:
 spring.ai.mcp.server.protocol: STREAMABLE
 spring.ai.mcp.server.streamable-http.mcp-endpoint: /mcp
 spring.ai.mcp.server.expose-mcp-client-tools: true
-spring.ai.mcp.client.enabled: ${DOWNSTREAM_MCP_ENABLED:${SECURE_CODING_MCP_ENABLED:false}}
-spring.ai.mcp.client.request-timeout: ${DOWNSTREAM_MCP_REQUEST_TIMEOUT:${SECURE_CODING_MCP_REQUEST_TIMEOUT:900s}}
-spring.ai.mcp.client.streamable-http.connections.secure-coding-mcp.url: ${SECURE_CODING_MCP_URL:http://localhost:18090}
-spring.ai.mcp.client.streamable-http.connections.secure-coding-mcp.endpoint: ${SECURE_CODING_MCP_ENDPOINT:/mcp}
+spring.ai.mcp.client.enabled: ${DOWNSTREAM_MCP_ENABLED:false}
+spring.ai.mcp.client.request-timeout: ${DOWNSTREAM_MCP_REQUEST_TIMEOUT:900s}
 spring.ai.mcp.client.streamable-http.connections.easyocr-mcp.url: ${EASYOCR_MCP_URL:http://localhost:8001}
 spring.ai.mcp.client.streamable-http.connections.easyocr-mcp.endpoint: ${EASYOCR_MCP_ENDPOINT:/ocr}
 spring.ai.mcp.client.streamable-http.connections.ppt-mcp.url: ${PPT_MCP_URL:http://localhost:8002}
 spring.ai.mcp.client.streamable-http.connections.ppt-mcp.endpoint: ${PPT_MCP_ENDPOINT:/ppt}
 spring.ai.mcp.client.streamable-http.connections.playwright-mcp.url: ${PLAYWRIGHT_MCP_URL:http://localhost:8003}
 spring.ai.mcp.client.streamable-http.connections.playwright-mcp.endpoint: ${PLAYWRIGHT_MCP_ENDPOINT:/pwm}
+spring.ai.mcp.client.streamable-http.connections.docling-mcp.url: ${DOCLING_MCP_URL:http://localhost:8004}
+spring.ai.mcp.client.streamable-http.connections.docling-mcp.endpoint: ${DOCLING_MCP_ENDPOINT:/dcg}
 mcp.server.metadata.name: ai-mcp-server
 mcp.server.metadata.version: 0.0.1
 mcp.server.metadata.description: MCP server for analyzing Java projects, querying source ontology, and generating MyBatis artifacts.
@@ -567,30 +531,20 @@ mcp.json-files.root-directory: ${MCP_JSON_FILE_ROOT:./data/json-files}
 mcp.json-files.max-file-size-bytes: ${MCP_JSON_FILE_MAX_BYTES:1048576}
 ```
 
-Downstream MCP clients are disabled by default so the AI-MCP server can start without contacting local or external MCP services. Set `DOWNSTREAM_MCP_ENABLED=true` only when every configured downstream MCP connection is reachable. The legacy `SECURE_CODING_MCP_ENABLED=true` flag remains supported as an explicit opt-in.
+Downstream MCP clients are disabled by default so the AI-MCP server can start without contacting local or external MCP services. Set `DOWNSTREAM_MCP_ENABLED=true` only when every configured downstream MCP connection is reachable.
 
 Actuator exposes `health`, `info`, and `metrics`.
 
-When this application runs directly on the host, the default downstream URL uses
-the published Docker port `http://localhost:18090`. When both applications run in
-the same Docker Compose network, configure the AI MCP service with:
-
-```yaml
-environment:
-  SECURE_CODING_MCP_URL: http://secure-coding-mcp:8080
-```
-
-The downstream MCP client is disabled by default. When enabled, SecureCoding MCP,
-EasyOCR MCP, PPT MCP, and Playwright MCP must all be reachable while AI-MCP starts. Set
+The downstream MCP client is disabled by default. When enabled, EasyOCR MCP, PPT MCP,
+Playwright MCP, and Docling MCP must all be reachable while AI-MCP starts. Set
 `DOWNSTREAM_MCP_ENABLED=true` only after the configured downstream services are
-running. `SECURE_CODING_MCP_ENABLED` remains a backward-compatible fallback for
-the global client switch.
+running.
 
-`DOWNSTREAM_MCP_REQUEST_TIMEOUT` defaults to `900s`; the legacy
-`SECURE_CODING_MCP_REQUEST_TIMEOUT` remains a fallback. `EASYOCR_MCP_URL` defaults
-to `http://localhost:8001` with endpoint `/ocr`. `PPT_MCP_URL` defaults to
+`DOWNSTREAM_MCP_REQUEST_TIMEOUT` defaults to `900s`. `EASYOCR_MCP_URL` defaults to
+`http://localhost:8001` with endpoint `/ocr`. `PPT_MCP_URL` defaults to
 `http://localhost:8002` with endpoint `/ppt`. `PLAYWRIGHT_MCP_URL` defaults to
-`http://localhost:8003` with endpoint `/pwm`.
+`http://localhost:8003` with endpoint `/pwm`. `DOCLING_MCP_URL` defaults to
+`http://localhost:8004` with endpoint `/dcg`.
 
 ## Build and Test
 
@@ -608,23 +562,6 @@ $env:JAVA_OPTS='-Djavax.net.ssl.trustStoreType=WINDOWS-ROOT'
 .\gradlew.bat pythonServicesTest
 ```
 
-To verify the `legacy-interface` MCP server running in Docker, start the container
-and run the dedicated integration-test task:
-
-```powershell
-.\gradlew.bat legacyInterfaceMcpTest
-```
-
-The test initializes a Streamable HTTP MCP session, verifies `scan_project`, `scan_file`, `scan_source`, and `list_rules` are exposed,
-then invokes both `scan_source` and the read-only `list_rules` tool. The default endpoint is `http://localhost:18090/mcp`. Override it when needed:
-
-```powershell
-$env:LEGACY_INTERFACE_MCP_URL='http://localhost:18090/mcp'
-.\gradlew.bat legacyInterfaceMcpTest
-```
-
-The regular `test` task excludes this Docker-dependent integration test.
-
 If VS Code reports a Spring IO certificate error such as `PKIX path building failed`
 while fetching Spring project metadata, reload the VS Code window after opening this
 workspace. The workspace config in `.vscode/settings.json` passes
@@ -638,6 +575,25 @@ servers so they can use the Windows trusted root certificate store.
 ```
 
 The MCP streamable HTTP endpoint is available at `/mcp`.
+
+### Debug
+
+Open this repository as its own IDE project and select the shared `AI-MCP Debug`
+configuration. The configuration always launches
+`com.hanwha.mcp.bootstrap.AiMcpApplication` from this workspace and disables optional
+downstream MCP clients so missing local companion services do not block startup.
+
+- IntelliJ IDEA: select `AI-MCP Debug` from the run configuration list.
+- VS Code: open **Run and Debug** and select `AI-MCP Debug`.
+
+For a Gradle debugger that waits on port `5005`:
+
+```powershell
+.\gradlew.bat bootRun --debug-jvm
+```
+
+Enable `DOWNSTREAM_MCP_ENABLED=true` only after every configured downstream MCP
+server is running.
 
 ### Operational diagnostics
 

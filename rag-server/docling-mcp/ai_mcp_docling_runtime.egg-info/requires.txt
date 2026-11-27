@@ -1,0 +1,1 @@
+docling-mcp[local]==3.5.0

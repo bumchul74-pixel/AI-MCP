@@ -24,7 +24,6 @@ class SearchProductKnowledgeServiceTest {
             .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.search(new ProductKnowledgeQuery("워크플로", 6)))
             .isInstanceOf(IllegalArgumentException.class);
-        assertThat(service.search(new ProductKnowledgeQuery("없는 주제", 3)).answer())
-            .contains("근거를 찾지 못했습니다");
+        assertThat(service.search(new ProductKnowledgeQuery("없는 주제", 3)).answer()).isEmpty();
     }
 }

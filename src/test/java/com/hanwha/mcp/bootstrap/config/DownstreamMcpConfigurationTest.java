@@ -34,6 +34,12 @@ class DownstreamMcpConfigurationTest {
 			"spring.ai.mcp.client.streamable-http.connections.playwright-mcp.endpoint"))
 			.isEqualTo("/pwm");
 		assertThat(environment.getProperty(
+			"spring.ai.mcp.client.streamable-http.connections.docling-mcp.url"))
+			.isEqualTo("http://localhost:8004");
+		assertThat(environment.getProperty(
+			"spring.ai.mcp.client.streamable-http.connections.docling-mcp.endpoint"))
+			.isEqualTo("/dcg");
+		assertThat(environment.getProperty(
 			"spring.ai.mcp.client.request-timeout"))
 			.isEqualTo("900s");
 		assertThat(environment.getProperty(

@@ -298,7 +298,10 @@ def embed_text(text: str) -> list[float]:
 
 
 def tokenize(text: str) -> list[str]:
-    return re.findall(r"[A-Za-z0-9_\uac00-\ud7a3]+", text.lower())
+    words = re.findall(r"[A-Za-z0-9_\uac00-\ud7a3]+", text.lower())
+    return words + [word[index:index + 2] for word in words
+                    if re.search(r"[\uac00-\ud7a3]", word)
+                    for index in range(len(word) - 1)]
 
 
 def normalize(vector: list[float]) -> list[float]:

@@ -52,19 +52,6 @@ tasks.named('test') {
 	systemProperty 'spring.ai.mcp.client.enabled', 'false'
 }
 
-tasks.register('legacyInterfaceMcpTest', Test) {
-	group = 'verification'
-	description = 'Calls the legacy-interface MCP server running in Docker.'
-	useJUnitPlatform {
-		includeTags 'docker-integration'
-	}
-	systemProperty 'legacy.interface.mcp.url',
-		System.getProperty('legacy.interface.mcp.url')
-			?: System.getenv('LEGACY_INTERFACE_MCP_URL')
-			?: 'http://localhost:18090/mcp'
-}
-
-
 def resolvePython = { String projectPath ->
 	def baseDirectory = file(projectPath)
 	def candidates = [

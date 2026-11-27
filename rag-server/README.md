@@ -4,7 +4,7 @@ Spring Boot backend expects this server at `http://localhost:8000`.
 
 ## Start All Servers
 
-Start RAG, EasyOCR MCP, PPT MCP, and Playwright MCP sequentially with one command:
+Start RAG, EasyOCR MCP, PPT MCP, Playwright MCP, and Docling MCP sequentially with one command:
 
 ```powershell
 cd D:/workspace/AI-MCP/rag-server
@@ -19,8 +19,13 @@ dependencies explicitly with:
 ./start-all-servers.ps1 -InstallDependencies
 ```
 
+If the isolated Docling runtime does not exist yet, it is bootstrapped automatically
+even in the default reuse mode. The first installation downloads local document and
+OCR dependencies, so the integrated readiness timeout defaults to 20 minutes.
+
 The script starts RAG first and waits for port `8000`, then starts EasyOCR on
-`8001`, PPT MCP on `8002`, and Playwright MCP on `8003`. A service whose port is already
+`8001`, PPT MCP on `8002`, Playwright MCP on `8003`, and Docling MCP on `8004`.
+A service whose port is already
 listening is reported as `ALREADY RUNNING` and is not duplicated. Each server
 runs in the background and writes startup logs under `logs/server-start`.
 
@@ -33,6 +38,8 @@ Useful options:
 ./start-all-servers.ps1 -PptOffline
 ./start-all-servers.ps1 -PlaywrightHeadless
 ./start-all-servers.ps1 -PlaywrightBrowser msedge
+./start-all-servers.ps1 -DoclingConversionMode local
+./start-all-servers.ps1 -DoclingConversionMode remote -DoclingServiceUrl "https://docling.example.com"
 ./start-all-servers.ps1 -ReadyTimeoutSeconds 900
 ```
 
@@ -264,6 +271,33 @@ Limit browser requests when the target sites are known:
 Do not commit passwords, `.env` files, storage-state files, or browser profiles.
 Use the Playwright MCP `--secrets` mechanism or a secret manager when credentials
 must be supplied non-interactively.
+
+## Docling MCP Server
+
+The official Docling MCP server is configured as an isolated Python project under
+`docling-mcp`. It uses its own `docling-mcp/.venv` and runs as a Streamable HTTP
+service at `http://127.0.0.1:8004/dcg`.
+
+Local document conversion is enabled by default:
+
+```powershell
+./start-docling-server.ps1
+./start-docling-server.ps1 -Restart -SkipInstall
+```
+
+The first command installs the pinned `docling-mcp[local]` dependency. Initial
+installation and the first local conversion can take longer because document and
+OCR model dependencies are downloaded.
+
+For a separately deployed Docling Serve API, copy `docling-mcp/.env.example` to
+`docling-mcp/.env`, configure the API key, and start in remote mode:
+
+```powershell
+./start-docling-server.ps1 -ConversionMode remote -ServiceUrl "https://docling.example.com"
+```
+
+AI-MCP connects to `http://localhost:8004/dcg` by default. Override the downstream
+connection with `DOCLING_MCP_URL` and `DOCLING_MCP_ENDPOINT`.
 
 ## Search API
 

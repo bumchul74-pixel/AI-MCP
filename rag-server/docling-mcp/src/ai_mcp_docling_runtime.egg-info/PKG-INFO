@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: ai-mcp-docling-runtime
+Version: 0.1.0
+Summary: Repository-owned Docling MCP runtime adapter for AI-MCP
+Requires-Python: >=3.10
+Requires-Dist: docling-mcp[local]==3.5.0

@@ -1,0 +1,2 @@
+[console_scripts]
+ai-mcp-docling-server = ai_mcp_docling_runtime.server:main
