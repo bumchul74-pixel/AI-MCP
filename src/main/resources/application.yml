@@ -8,7 +8,7 @@ spring:
         stdio: false
         name: ai-mcp-server
         version: 0.0.1
-        instructions: MCP server exposing LLM generation, RAG search, product knowledge search, project analysis, JSON file I/O, source ontology search, parsed source template lookup, server metadata, and DB-backed MyBatis artifact generation tools.
+        instructions: MCP server exposing LLM generation, RAG search, product knowledge search, project analysis, JSON file I/O, source ontology search, read-only A-BOX Neo4j Cypher execution, parsed source template lookup, server metadata, and DB-backed MyBatis artifact generation tools.
         type: SYNC
         protocol: STREAMABLE
         request-timeout: 20s
@@ -59,6 +59,14 @@ mcp:
       username: ${NEO4J_USERNAME:neo4j}
       password: ${NEO4J_PASSWORD:neo4j_password}
       database: ${NEO4J_DATABASE:neo4j}
+
+  abox:
+    neo4j:
+      uri: ${ABOX_NEO4J_URI:bolt://localhost:7687}
+      username: ${ABOX_NEO4J_USERNAME:neo4j}
+      password: ${ABOX_NEO4J_PASSWORD:}
+      database: ${ABOX_NEO4J_DATABASE:neo4j}
+      query-timeout: ${ABOX_NEO4J_QUERY_TIMEOUT:30s}
 
   mybatis:
     datasource:

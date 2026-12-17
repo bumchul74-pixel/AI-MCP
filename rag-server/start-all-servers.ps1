@@ -11,6 +11,7 @@ param(
     [int]$PlaywrightPort = 8003,
     [ValidateRange(1, 65535)]
     [int]$DoclingPort = 8004,
+    [ValidateRange(1, 65535)]
     [ValidatePattern("^/[A-Za-z0-9._~!$&'()*+,;=:@%-]+$")]
     [string]$DoclingEndpoint = "/dcg",
     [ValidateRange(10, 3600)]
@@ -196,6 +197,7 @@ $DoclingArguments = @(
 if ($DoclingServiceUrl) {
     $DoclingArguments += @("-ServiceUrl", $DoclingServiceUrl)
 }
+
 
 $Results = @()
 $Results += Start-ServiceScript `

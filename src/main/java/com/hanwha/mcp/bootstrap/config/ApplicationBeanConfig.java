@@ -6,6 +6,7 @@ import tools.jackson.databind.ObjectMapper;
 import com.hanwha.mcp.application.dto.MyBatisGeneratorDefaults;
 import com.hanwha.mcp.application.service.AnalyzeProjectStructureService;
 import com.hanwha.mcp.application.service.DescribeServerService;
+import com.hanwha.mcp.application.service.ExecuteAboxCypherService;
 import com.hanwha.mcp.application.service.GenerateMyBatisMapperService;
 import com.hanwha.mcp.application.service.GenerateLlmResponseService;
 import com.hanwha.mcp.application.service.JsonFileService;
@@ -14,6 +15,7 @@ import com.hanwha.mcp.application.service.SearchRagService;
 import com.hanwha.mcp.application.service.SearchProductKnowledgeService;
 import com.hanwha.mcp.application.usecase.AnalyzeProjectStructureUseCase;
 import com.hanwha.mcp.application.usecase.DescribeServerUseCase;
+import com.hanwha.mcp.application.usecase.ExecuteAboxCypherUseCase;
 import com.hanwha.mcp.application.usecase.GenerateMyBatisMapperUseCase;
 import com.hanwha.mcp.application.usecase.GenerateLlmResponseUseCase;
 import com.hanwha.mcp.application.usecase.SearchSourceOntologyUseCase;
@@ -22,6 +24,7 @@ import com.hanwha.mcp.application.usecase.SearchProductKnowledgeUseCase;
 import com.hanwha.mcp.domain.model.ServerMetadata;
 import com.hanwha.mcp.domain.model.LlmRuntimeConfiguration;
 import com.hanwha.mcp.domain.repository.DatabaseSchemaInspector;
+import com.hanwha.mcp.domain.repository.AboxCypherRepository;
 import com.hanwha.mcp.domain.repository.JsonFileGateway;
 import com.hanwha.mcp.domain.repository.LlmGateway;
 import com.hanwha.mcp.domain.repository.ProjectStructureAnalyzer;
@@ -35,6 +38,7 @@ import com.hanwha.mcp.infrastructure.adapter.JdbcDatabaseSchemaInspector;
 import com.hanwha.mcp.infrastructure.adapter.FileSystemJsonFileGateway;
 import com.hanwha.mcp.infrastructure.adapter.ConfiguredLlmGateway;
 import com.hanwha.mcp.infrastructure.adapter.Neo4jSourceOntologyRepository;
+import com.hanwha.mcp.infrastructure.adapter.Neo4jAboxCypherRepository;
 import com.hanwha.mcp.infrastructure.adapter.RestRagSearchGateway;
 import com.hanwha.mcp.infrastructure.adapter.MarkdownProductKnowledgeRepository;
 import com.hanwha.mcp.infrastructure.adapter.WikiVectorProductKnowledgeRepository;
@@ -108,6 +112,16 @@ public class ApplicationBeanConfig {
 	@Bean
 	SearchSourceOntologyUseCase searchSourceOntologyUseCase(SourceOntologyRepository repository) {
 		return new SearchSourceOntologyService(repository);
+	}
+
+	@Bean(destroyMethod = "close")
+	AboxCypherRepository aboxCypherRepository(AboxNeo4jProperties properties) {
+		return new Neo4jAboxCypherRepository(properties);
+	}
+
+	@Bean
+	ExecuteAboxCypherUseCase executeAboxCypherUseCase(AboxCypherRepository repository) {
+		return new ExecuteAboxCypherService(repository);
 	}
 
 	@Bean

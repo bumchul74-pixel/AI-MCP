@@ -4,7 +4,7 @@ Spring Boot backend expects this server at `http://localhost:8000`.
 
 ## Start All Servers
 
-Start RAG, EasyOCR MCP, PPT MCP, Playwright MCP, and Docling MCP sequentially with one command:
+Start RAG, EasyOCR MCP, PPT MCP, Playwright MCP, and both Docling MCP processes sequentially with one command:
 
 ```powershell
 cd D:/workspace/AI-MCP/rag-server
@@ -25,6 +25,7 @@ OCR dependencies, so the integrated readiness timeout defaults to 20 minutes.
 
 The script starts RAG first and waits for port `8000`, then starts EasyOCR on
 `8001`, PPT MCP on `8002`, Playwright MCP on `8003`, and Docling MCP on `8004`.
+The Docling runtime selects OCR per PDF page after checking extractable text.
 A service whose port is already
 listening is reported as `ALREADY RUNNING` and is not duplicated. Each server
 runs in the background and writes startup logs under `logs/server-start`.
@@ -276,7 +277,8 @@ must be supplied non-interactively.
 
 The official Docling MCP server is configured as an isolated Python project under
 `docling-mcp`. It uses its own `docling-mcp/.venv` and runs as a Streamable HTTP
-service at `http://127.0.0.1:8004/dcg`.
+service at `http://127.0.0.1:8004/dcg` with Streamable HTTP JSON responses.
+For local PDFs, it checks text on each page and selects OCR only when needed.
 
 Local document conversion is enabled by default:
 

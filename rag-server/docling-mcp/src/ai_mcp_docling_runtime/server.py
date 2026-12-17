@@ -31,12 +31,20 @@ def _load_default_features() -> None:
     import docling_mcp.prompts.generation  # noqa: F401
     import docling_mcp.prompts.manipulation  # noqa: F401
 
+    from ai_mcp_docling_runtime.auto_conversion import install_auto_pdf_tool
+    install_auto_pdf_tool()
+    from ai_mcp_docling_runtime.picture_export import install_picture_tools
+    install_picture_tools()
+    from ai_mcp_docling_runtime.layout_export import install_layout_export_tool
+    install_layout_export_tool()
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the AI-MCP Docling service")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8004)
     parser.add_argument("--endpoint", type=_endpoint, default="/dcg")
+    parser.add_argument("--json-response", action="store_true")
     args = parser.parse_args()
 
     _load_default_features()
@@ -45,6 +53,7 @@ def main() -> None:
         host=args.host,
         port=args.port,
         streamable_http_path=args.endpoint,
+        json_response=args.json_response,
     )
 
 

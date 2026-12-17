@@ -367,6 +367,30 @@ The tool never creates, updates, or deletes Neo4j data. Configure a Neo4j accoun
 with read-only privileges for production use. If Neo4j is unavailable, AI-MCP can
 still start; only invocations of this tool fail.
 
+### A-BOX Neo4j Cypher tool
+
+`execute_abox_cypher` executes a parameterized, read-only Cypher statement against
+the separately configured A-BOX Neo4j database and returns JSON-compatible rows.
+The tool blocks mutating clauses, procedure calls, database switching, and multiple
+statements. It returns at most 1,000 records and reports whether more records were
+available through `truncated`.
+
+Example arguments:
+
+```json
+{
+  "cypher": "MATCH (n:Document) WHERE n.projectId = $projectId RETURN n.id AS id, n.name AS name ORDER BY name",
+  "parameters": {
+    "projectId": "A001"
+  },
+  "maxRecords": 100
+}
+```
+
+The response contains `database`, `columns`, `count`, `truncated`, and `records`.
+Configure the Neo4j account itself with read-only privileges as a second enforcement
+layer; the application also opens sessions in Neo4j read access mode.
+
 ### EasyOCR tools
 
 The server also connects to the configured EasyOCR Streamable HTTP endpoint and
@@ -511,6 +535,11 @@ mcp.ontology.neo4j.uri: ${NEO4J_URI:bolt://localhost:7687}
 mcp.ontology.neo4j.username: ${NEO4J_USERNAME:neo4j}
 mcp.ontology.neo4j.password: ${NEO4J_PASSWORD:}
 mcp.ontology.neo4j.database: ${NEO4J_DATABASE:neo4j}
+mcp.abox.neo4j.uri: ${ABOX_NEO4J_URI:bolt://localhost:7687}
+mcp.abox.neo4j.username: ${ABOX_NEO4J_USERNAME:neo4j}
+mcp.abox.neo4j.password: ${ABOX_NEO4J_PASSWORD:}
+mcp.abox.neo4j.database: ${ABOX_NEO4J_DATABASE:neo4j}
+mcp.abox.neo4j.query-timeout: ${ABOX_NEO4J_QUERY_TIMEOUT:30s}
 mcp.mybatis.datasource.url: ${MCP_MYBATIS_DB_URL:}
 mcp.mybatis.datasource.username: ${MCP_MYBATIS_DB_USERNAME:}
 mcp.mybatis.datasource.password: ${MCP_MYBATIS_DB_PASSWORD:}

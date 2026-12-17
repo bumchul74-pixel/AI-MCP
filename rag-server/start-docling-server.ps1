@@ -43,7 +43,7 @@ if (-not (Test-Path -LiteralPath $ProjectFile)) {
     throw "Docling MCP project manifest not found: $ProjectFile"
 }
 
-$NeedsBootstrap = -not (Test-Path -LiteralPath $ServerExecutable)
+$NeedsBootstrap = -not (Test-Path -LiteralPath (Join-Path $RuntimeDirectory ".venv/Lib/site-packages/docling_mcp"))
 
 if (-not (Test-Path -LiteralPath $VenvPython)) {
     Write-Host "Creating isolated Docling MCP Python environment..."
@@ -65,11 +65,12 @@ if (-not $SkipInstall -or $NeedsBootstrap) {
     }
 }
 
-if (-not (Test-Path -LiteralPath $ServerExecutable)) {
-    throw "Docling MCP installation completed without creating the server executable: $ServerExecutable"
+if (-not (Test-Path -LiteralPath (Join-Path $RuntimeDirectory "src/ai_mcp_docling_runtime/server.py"))) {
+    throw "Docling MCP launcher source is missing."
 }
 
 $env:DOCLING_MCP_CONVERSION_MODE = $ConversionMode
+$env:DOCLING_MCP_DO_OCR = "true"
 if ($ServiceUrl) {
     $env:DOCLING_MCP_SERVICE_URL = $ServiceUrl
 }
@@ -81,7 +82,9 @@ if ($ConversionMode -eq "remote") {
     Write-Host "Remote service: $($env:DOCLING_MCP_SERVICE_URL)"
 }
 
-& $ServerExecutable --host $HostAddress --port $Port --endpoint $Endpoint
+$ServerArguments = @("--host", $HostAddress, "--port", [string]$Port, "--endpoint", $Endpoint, "--json-response")
+$env:PYTHONPATH = (Join-Path $RuntimeDirectory "src") + [IO.Path]::PathSeparator + $env:PYTHONPATH
+& $VenvPython -m ai_mcp_docling_runtime.server @ServerArguments
 if ($LASTEXITCODE -ne 0) {
     throw "Docling MCP server exited with code $LASTEXITCODE."
 }
